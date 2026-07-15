@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodsNet</title>
+<style>
+  :root {
+    --bg-void: #0b0d12;
+    --bg-panel: #12151c;
+    --bg-panel-raised: #171b24;
+    --bg-hover: #1d222d;
+    --bg-active: #232a38;
+    --line: #22262f;
+    --text-main: #e8eaef;
+    --text-dim: #8890a0;
+    --text-faint: #565f70;
+    --accent: #4f7cff;
+    --accent-glow: rgba(79, 124, 255, 0.35);
+    --online: #3ddc84;
+    --font-display: 'Fjalla One', 'Arial Narrow', sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+
+  /* ---------- LOGIN SCREEN ---------- */
+  #login-screen {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(79,124,255,0.16), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(61,220,132,0.10), transparent 40%),
+      var(--bg-void);
+    text-align: center;
+  }
+  .brand-mark {
+    font-family: var(--font-display);
+    font-size: 15vw;
+    max-font-size: 76px;
+    font-size: min(15vw, 76px);
+    letter-spacing: 1px;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 30%, #7d9dff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 6px;
+  }
+  .brand-sub {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 48px;
+    letter-spacing: 0.3px;
+  }
+  .g-signin-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--line);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px 26px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .g-signin-btn:active { transform: scale(0.97); background: var(--bg-hover); }
+  .g-signin-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+  #login-error {
+    margin-top: 18px;
+    color: #ff7a7a;
+    font-size: 13px;
+    max-width: 280px;
+  }
+
+  /* ---------- MAIN LAYOUT ---------- */
+  #main-screen { display: none; height: 100%; flex-direction: column; }
+  #main-screen.active { display: flex; }
+
+  /* Top bar */
+  #topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-panel);
+    flex-shrink: 0;
+  }
+  #topbar .title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: 0.5px;
+  }
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--line);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* View container: list view vs chat view slide */
+  #view-wrap {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+  }
+  .view-pane {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+  }
+  #list-pane { transform: translateX(0); }
+  #chat-pane { transform: translateX(100%); background: var(--bg-void); }
+  #view-wrap.chat-active #list-pane { transform: translateX(-100%); }
+  #view-wrap.chat-active #chat-pane { transform: translateX(0); }
+
+  /* List pane */
+  #search-row {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 8px;
+  }
+  #search-input {
+    flex: 1;
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text-main);
+    font-size: 14px;
+  }
+  #search-input:focus { outline: none; border-color: var(--accent); }
+  #new-chat-btn {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    background: var(--accent);
+    border: none;
+    color: white;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  #new-chat-btn:active { opacity: 0.8; }
+
+  #chat-list { flex: 1; overflow-y: auto; }
+  .chat-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .chat-row:active { background: var(--bg-hover); }
+  .chat-row-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--bg-active);
+    flex-shrink: 0;
+    position: relative;
+  }
+  .presence-dot {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    border: 2px solid var(--bg-panel);
+  }
+  .presence-dot.online { background: var(--online); }
+  .chat-row-body { flex: 1; min-width: 0; }
+  .chat-row-name {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chat-row-preview {
+    font-size: 13px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .chat-row-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .chat-row-time { font-size: 11px; color: var(--text-faint); }
+  .unread-badge {
+    background: var(--accent);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+  }
+
+  #empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    text-align: center;
+    color: var(--text-faint);
+    gap: 10px;
+  }
+  #empty-state .big { font-size: 40px; }
+  #empty-state .msg { font-size: 14px; max-width: 240px; }
+
+  /* Chat pane */
+  #chat-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-panel);
+    flex-shrink: 0;
+  }
+  #back-btn {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: none;
+    color: var(--text-main);
+    font-size: 22px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  #chat-header-info { flex: 1; min-width: 0; }
+  #chat-header-name { font-size: 16px; font-weight: 700; }
+  #chat-header-status { font-size: 12px; color: var(--text-dim); }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .msg-row { display: flex; margin-bottom: 4px; }
+  .msg-row.mine { justify-content: flex-end; }
+  .msg-bubble {
+    max-width: 75%;
+    padding: 9px 13px;
+    border-radius: 16px;
+    font-size: 14.5px;
+    line-height: 1.4;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+  .msg-row:not(.mine) .msg-bubble {
+    background: var(--bg-panel-raised);
+    border-bottom-left-radius: 4px;
+  }
+  .msg-row.mine .msg-bubble {
+    background: var(--accent);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .msg-sender {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .msg-time {
+    font-size: 10px;
+    opacity: 0.6;
+    margin-top: 3px;
+    text-align: right;
+  }
+
+  #composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+    background: var(--bg-panel);
+    flex-shrink: 0;
+  }
+  #msg-input {
+    flex: 1;
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 11px 16px;
+    color: var(--text-main);
+    font-size: 14.5px;
+    font-family: var(--font-body);
+    resize: none;
+    max-height: 100px;
+    line-height: 1.3;
+  }
+  #msg-input:focus { outline: none; border-color: var(--accent); }
+  #send-btn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #send-btn:active { opacity: 0.8; }
+  #send-btn:disabled { background: var(--bg-active); color: var(--text-faint); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-sheet {
+    background: var(--bg-panel);
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 20px;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    margin-bottom: 16px;
+    letter-spacing: 0.3px;
+  }
+  .modal-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    background: var(--bg-panel-raised);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .modal-tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-dim);
+  }
+  .modal-tab.active { background: var(--accent); color: white; }
+  .modal-input {
+    width: 100%;
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text-main);
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .modal-input:focus { outline: none; border-color: var(--accent); }
+  .modal-btn {
+    width: 100%;
+    background: var(--accent);
+    border: none;
+    color: white;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .modal-btn:active { opacity: 0.85; }
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: none; border: none;
+    color: var(--text-dim);
+    font-size: 22px;
+    cursor: pointer;
+  }
+  .user-result-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .user-result-row:active { background: var(--bg-hover); }
+  .user-result-row img { width: 38px; height: 38px; border-radius: 50%; }
+  .hint-text { font-size: 12px; color: var(--text-faint); margin-top: 4px; margin-bottom: 12px; }
+  .toast {
+    position: fixed;
+    bottom: 90px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--line);
+    color: var(--text-main);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+    max-width: 85%;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- LOGIN -->
+  <div id="login-screen">
+    <div class="brand-mark">CodsNet</div>
+    <div class="brand-sub">Ruang ngobrol, langsung nyambung.</div>
+    <button class="g-signin-btn" id="google-signin-btn">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/><path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/><path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/><path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/></svg>
+      Masuk dengan Google
+    </button>
+    <div id="login-error"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main-screen">
+    <div id="topbar">
+      <div class="title">CodsNet</div>
+      <img class="avatar" id="my-avatar" src="" alt="me">
+    </div>
+
+    <div id="view-wrap">
+      <!-- LIST PANE -->
+      <div class="view-pane" id="list-pane">
+        <div id="search-row">
+          <input id="search-input" placeholder="Cari user (username)..." autocomplete="off">
+          <button id="new-chat-btn" title="Chat baru">+</button>
+        </div>
+        <div id="chat-list"></div>
+        <div id="empty-state" style="display:none;">
+          <div class="big">💬</div>
+          <div class="msg">Belum ada chat. Tap + buat mulai DM atau bikin grup baru.</div>
+        </div>
+      </div>
+
+      <!-- CHAT PANE -->
+      <div class="view-pane" id="chat-pane">
+        <div id="chat-header">
+          <button id="back-btn">‹</button>
+          <img class="avatar" id="chat-header-avatar" src="">
+          <div id="chat-header-info">
+            <div id="chat-header-name">-</div>
+            <div id="chat-header-status">-</div>
+          </div>
+        </div>
+        <div id="messages"></div>
+        <div id="composer">
+          <textarea id="msg-input" rows="1" placeholder="Ketik pesan..."></textarea>
+          <button id="send-btn">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- NEW CHAT MODAL -->
+<div class="modal-overlay" id="new-chat-modal">
+  <div class="modal-sheet">
+    <button class="modal-close" data-close="new-chat-modal">✕</button>
+    <div class="modal-title">Chat Baru</div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" data-tab="dm">Cari User</div>
+      <div class="modal-tab" data-tab="group">Buat Grup</div>
+    </div>
+
+    <div id="tab-dm">
+      <input class="modal-input" id="dm-search-input" placeholder="Ketik username persis...">
+      <div class="hint-text">Cari berdasarkan username yang sudah dibuat user tersebut.</div>
+      <div id="dm-search-results"></div>
+    </div>
+
+    <div id="tab-group" style="display:none;">
+      <input class="modal-input" id="group-name-input" placeholder="Nama grup">
+      <input class="modal-input" id="group-member-input" placeholder="Ketik username lalu tap Tambah">
+      <button class="modal-btn" id="group-add-member-btn" style="background:var(--bg-active); margin-bottom:14px;">Tambah Member</button>
+      <div id="group-member-list" style="margin-bottom:10px;"></div>
+      <button class="modal-btn" id="create-group-btn">Buat Grup</button>
+    </div>
+  </div>
+</div>
+
+<!-- USERNAME SETUP MODAL -->
+<div class="modal-overlay" id="username-modal">
+  <div class="modal-sheet">
+    <div class="modal-title">Pilih Username</div>
+    <div class="hint-text">Username dipakai orang lain buat nemuin kamu. Cuma huruf, angka, underscore.</div>
+    <input class="modal-input" id="username-input" placeholder="username_kamu" autocomplete="off">
+    <div id="username-error" style="color:#ff7a7a; font-size:12px; margin-bottom:8px;"></div>
+    <button class="modal-btn" id="save-username-btn">Simpan</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, doc, setDoc, getDoc, updateDoc, collection, query, where,
+  onSnapshot, addDoc, serverTimestamp, orderBy, limit, arrayUnion, getDocs, or
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getDatabase, ref, onValue, onDisconnect, set as rtdbSet, serverTimestamp as rtdbServerTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCQOp53KYk_b-uHC2EP-ItMTX6RIaMlAb8",
+  authDomain: "codsnet-204c6.firebaseapp.com",
+  databaseURL: "https://codsnet-204c6-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "codsnet-204c6",
+  storageBucket: "codsnet-204c6.firebasestorage.app",
+  messagingSenderId: "539739554143",
+  appId: "1:539739554143:web:2724936dc1f8d678c076ea"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const rtdb = getDatabase(app);
+const provider = new GoogleAuthProvider();
+
+let currentUser = null;
+let currentUsername = null;
+let activeChatId = null;
+let activeChatData = null;
+let unsubMessages = null;
+let unsubChatList = null;
+let presenceUnsubs = {};
+let chatListCache = {};
+
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function fmtTime(ts) {
+  if (!ts) return '';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+}
+function dmChatId(uidA, uidB) {
+  return 'dm_' + [uidA, uidB].sort().join('_');
+}
+
+// ---------- AUTH ----------
+$('google-signin-btn').addEventListener('click', async () => {
+  $('login-error').textContent = '';
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    $('login-error').textContent = 'Gagal login: ' + e.message;
+  }
+});
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    currentUser = user;
+    await ensureUserDoc(user);
+    setupPresence(user.uid);
+    $('login-screen').style.display = 'none';
+    $('main-screen').classList.add('active');
+    $('my-avatar').src = user.photoURL || fallbackAvatar(user.displayName);
+    listenChatList();
+  } else {
+    currentUser = null;
+    $('login-screen').style.display = 'flex';
+    $('main-screen').classList.remove('active');
+    if (unsubMessages) unsubMessages();
+    if (unsubChatList) unsubChatList();
+  }
+});
+
+function fallbackAvatar(name) {
+  const initial = (name || 'U').charAt(0).toUpperCase();
+  return 'https://api.dicebear.com/7.x/initials/svg?seed=' + encodeURIComponent(initial) + '&backgroundColor=4f7cff';
+}
+
+async function ensureUserDoc(user) {
+  const uref = doc(db, 'users', user.uid);
+  const snap = await getDoc(uref);
+  if (!snap.exists()) {
+    await setDoc(uref, {
+      uid: user.uid,
+      displayName: user.displayName || 'User',
+      photoURL: user.photoURL || fallbackAvatar(user.displayName),
+      email: user.email,
+      username: null,
+      createdAt: serverTimestamp()
+    });
+    $('username-modal').classList.add('active');
+  } else {
+    const data = snap.data();
+    currentUsername = data.username;
+    if (!currentUsername) {
+      $('username-modal').classList.add('active');
+    }
+  }
+}
+
+$('save-username-btn').addEventListener('click', async () => {
+  const val = $('username-input').value.trim().toLowerCase();
+  const err = $('username-error');
+  err.textContent = '';
+  if (!/^[a-z0-9_]{3,20}$/.test(val)) {
+    err.textContent = 'Username 3-20 karakter, huruf/angka/underscore aja.';
+    return;
+  }
+  const q1 = query(collection(db, 'users'), where('username', '==', val));
+  const existing = await getDocs(q1);
+  if (!existing.empty) {
+    err.textContent = 'Username sudah dipakai.';
+    return;
+  }
+  await updateDoc(doc(db, 'users', currentUser.uid), { username: val });
+  currentUsername = val;
+  $('username-modal').classList.remove('active');
+  showToast('Username disimpan: @' + val);
+});
+
+// ---------- PRESENCE (RTDB) ----------
+function setupPresence(uid) {
+  const myStatusRef = ref(rtdb, 'presence/' + uid);
+  const connectedRef = ref(rtdb, '.info/connected');
+  onValue(connectedRef, (snap) => {
+    if (snap.val() === true) {
+      onDisconnect(myStatusRef).set({ online: false, lastSeen: rtdbServerTimestamp() }).then(() => {
+        rtdbSet(myStatusRef, { online: true, lastSeen: rtdbServerTimestamp() });
+      });
+    }
+  });
+}
+
+function watchPresence(uid, cb) {
+  if (presenceUnsubs[uid]) return;
+  const r = ref(rtdb, 'presence/' + uid);
+  presenceUnsubs[uid] = onValue(r, (snap) => cb(snap.val()));
+}
+
+// ---------- CHAT LIST ----------
+function listenChatList() {
+  const q1 = query(
+    collection(db, 'chats'),
+    where('members', 'array-contains', currentUser.uid)
+  );
+  unsubChatList = onSnapshot(q1, (snapshot) => {
+    const chats = [];
+    snapshot.forEach(d => chats.push({ id: d.id, ...d.data() }));
+    chats.sort((a, b) => {
+      const ta = a.lastMessageAt?.toMillis ? a.lastMessageAt.toMillis() : 0;
+      const tb = b.lastMessageAt?.toMillis ? b.lastMessageAt.toMillis() : 0;
+      return tb - ta;
+    });
+    renderChatList(chats);
+  });
+}
+
+async function renderChatList(chats) {
+  const listEl = $('chat-list');
+  const emptyEl = $('empty-state');
+  if (chats.length === 0) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'flex';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  listEl.innerHTML = '';
+
+  for (const chat of chats) {
+    chatListCache[chat.id] = chat;
+    let displayName, avatarUrl, otherUid = null;
+
+    if (chat.type === 'group') {
+      displayName = chat.name || 'Grup';
+      avatarUrl = chat.photoURL || fallbackAvatar(chat.name);
+    } else {
+      otherUid = chat.members.find(m => m !== currentUser.uid);
+      const otherInfo = chat.memberInfo?.[otherUid];
+      displayName = otherInfo?.displayName || 'User';
+      avatarUrl = otherInfo?.photoURL || fallbackAvatar(displayName);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'chat-row';
+    row.innerHTML = `
+      <div class="chat-row-avatar-wrap" style="position:relative;">
+        <img class="chat-row-avatar" src="${avatarUrl}">
+        ${otherUid ? `<span class="presence-dot" id="dot-${chat.id}"></span>` : ''}
+      </div>
+      <div class="chat-row-body">
+        <div class="chat-row-name">${escapeHtml(displayName)}</div>
+        <div class="chat-row-preview">${escapeHtml(chat.lastMessage || 'Belum ada pesan')}</div>
+      </div>
+      <div class="chat-row-meta">
+        <div class="chat-row-time">${fmtTime(chat.lastMessageAt)}</div>
+      </div>
+    `;
+    row.addEventListener('click', () => openChat(chat.id));
+    listEl.appendChild(row);
+
+    if (otherUid) {
+      watchPresence(otherUid, (val) => {
+        const dot = document.getElementById('dot-' + chat.id);
+        if (dot) dot.classList.toggle('online', !!(val && val.online));
+      });
+    }
+  }
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+// ---------- OPEN CHAT ----------
+async function openChat(chatId) {
+  activeChatId = chatId;
+  activeChatData = chatListCache[chatId];
+  $('view-wrap').classList.add('chat-active');
+
+  let displayName, avatarUrl, otherUid = null;
+  if (activeChatData.type === 'group') {
+    displayName = activeChatData.name;
+    avatarUrl = activeChatData.photoURL || fallbackAvatar(activeChatData.name);
+    $('chat-header-status').textContent = (activeChatData.members?.length || 0) + ' anggota';
+  } else {
+    otherUid = activeChatData.members.find(m => m !== currentUser.uid);
+    const otherInfo = activeChatData.memberInfo?.[otherUid];
+    displayName = otherInfo?.displayName || 'User';
+    avatarUrl = otherInfo?.photoURL || fallbackAvatar(displayName);
+    $('chat-header-status').textContent = 'memuat status...';
+    watchPresence(otherUid, (val) => {
+      $('chat-header-status').textContent = (val && val.online) ? 'online' : 'offline';
+    });
+  }
+  $('chat-header-name').textContent = displayName;
+  $('chat-header-avatar').src = avatarUrl;
+
+  if (unsubMessages) unsubMessages();
+  const q1 = query(
+    collection(db, 'chats', chatId, 'messages'),
+    orderBy('createdAt', 'asc'),
+    limit(200)
+  );
+  unsubMessages = onSnapshot(q1, (snap) => {
+    const msgs = [];
+    snap.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+    renderMessages(msgs);
+  });
+}
+
+function renderMessages(msgs) {
+  const el = $('messages');
+  el.innerHTML = '';
+  for (const m of msgs) {
+    const mine = m.senderId === currentUser.uid;
+    const row = document.createElement('div');
+    row.className = 'msg-row' + (mine ? ' mine' : '');
+    const showSender = !mine && activeChatData.type === 'group';
+    row.innerHTML = `
+      <div class="msg-bubble">
+        ${showSender ? `<div class="msg-sender">${escapeHtml(m.senderName || '')}</div>` : ''}
+        ${escapeHtml(m.text)}
+        <div class="msg-time">${fmtTime(m.createdAt)}</div>
+      </div>
+    `;
+    el.appendChild(row);
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+$('back-btn').addEventListener('click', () => {
+  $('view-wrap').classList.remove('chat-active');
+  if (unsubMessages) unsubMessages();
+  activeChatId = null;
+  activeChatData = null;
+});
+
+// ---------- SEND MESSAGE ----------
+async function sendMessage() {
+  const input = $('msg-input');
+  const text = input.value.trim();
+  if (!text || !activeChatId) return;
+  input.value = '';
+  input.style.height = 'auto';
+  $('send-btn').disabled = true;
+
+  try {
+    await addDoc(collection(db, 'chats', activeChatId, 'messages'), {
+      text,
+      senderId: currentUser.uid,
+      senderName: currentUser.displayName || 'User',
+      createdAt: serverTimestamp()
+    });
+    await updateDoc(doc(db, 'chats', activeChatId), {
+      lastMessage: text,
+      lastMessageAt: serverTimestamp()
+    });
+  } catch (e) {
+    showToast('Gagal kirim pesan: ' + e.message);
+  } finally {
+    $('send-btn').disabled = false;
+  }
+}
+$('send-btn').addEventListener('click', sendMessage);
+$('msg-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+$('msg-input').addEventListener('input', function () {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+
+// ---------- NEW CHAT MODAL ----------
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById(btn.dataset.close).classList.remove('active');
+  });
+});
+$('new-chat-btn').addEventListener('click', () => {
+  $('new-chat-modal').classList.add('active');
+});
+
+document.querySelectorAll('.modal-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    $('tab-dm').style.display = tab.dataset.tab === 'dm' ? 'block' : 'none';
+    $('tab-group').style.display = tab.dataset.tab === 'group' ? 'block' : 'none';
+  });
+});
+
+let dmSearchTimeout;
+$('dm-search-input').addEventListener('input', (e) => {
+  clearTimeout(dmSearchTimeout);
+  const val = e.target.value.trim().toLowerCase();
+  if (!val) { $('dm-search-results').innerHTML = ''; return; }
+  dmSearchTimeout = setTimeout(async () => {
+    const q1 = query(collection(db, 'users'), where('username', '==', val));
+    const snap = await getDocs(q1);
+    const resEl = $('dm-search-results');
+    resEl.innerHTML = '';
+    if (snap.empty) {
+      resEl.innerHTML = '<div class="hint-text">Tidak ditemukan.</div>';
+      return;
+    }
+    snap.forEach(d => {
+      const u = d.data();
+      if (u.uid === currentUser.uid) return;
+      const row = document.createElement('div');
+      row.className = 'user-result-row';
+      row.innerHTML = `<img src="${u.photoURL || fallbackAvatar(u.displayName)}"><div>${escapeHtml(u.displayName)}<br><span style="color:var(--text-faint); font-size:12px;">@${escapeHtml(u.username)}</span></div>`;
+      row.addEventListener('click', () => startDM(u));
+      resEl.appendChild(row);
+    });
+  }, 400);
+});
+
+async function startDM(otherUser) {
+  const chatId = dmChatId(currentUser.uid, otherUser.uid);
+  const chatRef = doc(db, 'chats', chatId);
+  const snap = await getDoc(chatRef);
+  if (!snap.exists()) {
+    await setDoc(chatRef, {
+      type: 'dm',
+      members: [currentUser.uid, otherUser.uid],
+      memberInfo: {
+        [currentUser.uid]: { displayName: currentUser.displayName, photoURL: currentUser.photoURL || fallbackAvatar(currentUser.displayName) },
+        [otherUser.uid]: { displayName: otherUser.displayName, photoURL: otherUser.photoURL || fallbackAvatar(otherUser.displayName) }
+      },
+      lastMessage: '',
+      lastMessageAt: serverTimestamp(),
+      createdAt: serverTimestamp()
+    });
+  }
+  $('new-chat-modal').classList.remove('active');
+  $('dm-search-input').value = '';
+  $('dm-search-results').innerHTML = '';
+  setTimeout(() => openChat(chatId), 300);
+}
+
+// ---------- GROUP CREATION ----------
+let pendingGroupMembers = [];
+$('group-add-member-btn').addEventListener('click', async () => {
+  const val = $('group-member-input').value.trim().toLowerCase();
+  if (!val) return;
+  const q1 = query(collection(db, 'users'), where('username', '==', val));
+  const snap = await getDocs(q1);
+  if (snap.empty) { showToast('Username tidak ditemukan'); return; }
+  const u = snap.docs[0].data();
+  if (u.uid === currentUser.uid) { showToast('Tidak bisa tambah diri sendiri'); return; }
+  if (pendingGroupMembers.find(m => m.uid === u.uid)) { showToast('Sudah ditambahkan'); return; }
+  pendingGroupMembers.push(u);
+  $('group-member-input').value = '';
+  renderPendingMembers();
+});
+
+function renderPendingMembers() {
+  const el = $('group-member-list');
+  el.innerHTML = pendingGroupMembers.map(u =>
+    `<div class="user-result-row"><img src="${u.photoURL || fallbackAvatar(u.displayName)}"><div>${escapeHtml(u.displayName)} <span style="color:var(--text-faint);">@${escapeHtml(u.username)}</span></div></div>`
+  ).join('');
+}
+
+$('create-group-btn').addEventListener('click', async () => {
+  const name = $('group-name-input').value.trim();
+  if (!name) { showToast('Isi nama grup dulu'); return; }
+  if (pendingGroupMembers.length === 0) { showToast('Tambahkan minimal 1 member'); return; }
+
+  const memberInfo = {
+    [currentUser.uid]: { displayName: currentUser.displayName, photoURL: currentUser.photoURL || fallbackAvatar(currentUser.displayName) }
+  };
+  pendingGroupMembers.forEach(u => {
+    memberInfo[u.uid] = { displayName: u.displayName, photoURL: u.photoURL || fallbackAvatar(u.displayName) };
+  });
+
+  const newChatRef = await addDoc(collection(db, 'chats'), {
+    type: 'group',
+    name,
+    members: [currentUser.uid, ...pendingGroupMembers.map(u => u.uid)],
+    memberInfo,
+    admins: [currentUser.uid],
+    lastMessage: '',
+    lastMessageAt: serverTimestamp(),
+    createdAt: serverTimestamp()
+  });
+
+  $('new-chat-modal').classList.remove('active');
+  $('group-name-input').value = '';
+  pendingGroupMembers = [];
+  renderPendingMembers();
+  setTimeout(() => openChat(newChatRef.id), 300);
+});
+</script>
+</body>
+</html>
